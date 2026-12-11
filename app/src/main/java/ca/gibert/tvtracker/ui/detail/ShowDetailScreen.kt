@@ -1,7 +1,9 @@
 package ca.gibert.tvtracker.ui.detail
 
 import android.content.Context
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,7 +25,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -68,7 +69,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -786,6 +787,7 @@ private fun NextEpisodeCard(
 ) {
     val colors = MaterialTheme.colorScheme
     val zen = LocalZenColors.current
+    var expanded by rememberSaveable(next.ids.trakt) { mutableStateOf(false) }
 
     GlassSurface(
         modifier = modifier.fillMaxWidth(),
@@ -793,77 +795,93 @@ private fun NextEpisodeCard(
         brush = zen.iridescentBrush,
         strong = true,
     ) {
-        Row(
-            modifier = Modifier.padding(14.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.Top,
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(
+                    onClickLabel = if (expanded) "Hide description" else "Show description",
+                ) { expanded = !expanded }
+                .animateContentSize()
+                .padding(14.dp),
         ) {
-            EpisodeStill(
-                episode = next,
-                modifier = Modifier
-                    .width(112.dp)
-                    .aspectRatio(16f / 9f),
-                cornerRadius = 12.dp,
-            )
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Filled.PlayArrow,
-                        contentDescription = null,
-                        tint = zen.onAccent,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = "NEXT UP",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = zen.onAccent,
-                    )
-                }
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = "${episodeCode(next.season, next.number)} · ${
-                        next.title?.takeIf { it.isNotBlank() } ?: "Episode ${next.number}"
-                    }",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = zen.onAccent,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                EpisodeStill(
+                    episode = next,
+                    modifier = Modifier
+                        .width(112.dp)
+                        .aspectRatio(16f / 9f),
+                    cornerRadius = 12.dp,
                 )
-                episodeAirLabel(next)?.let { label ->
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = zen.onAccent.copy(alpha = 0.72f),
-                    )
-                }
-                Spacer(Modifier.height(10.dp))
-                Button(
-                    onClick = onMarkWatched,
-                    enabled = !isSaving,
-                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                        containerColor = colors.primary,
-                        contentColor = colors.onPrimary,
-                    ),
-                ) {
-                    if (isSaving) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp,
-                            color = colors.onPrimary,
-                        )
-                    } else {
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Filled.PlayArrow,
                             contentDescription = null,
+                            tint = zen.onAccent,
                             modifier = Modifier.size(18.dp),
                         )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = "NEXT UP",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = zen.onAccent,
+                        )
                     }
-                    Spacer(Modifier.width(6.dp))
-                    Text("Mark watched")
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "${episodeCode(next.season, next.number)} · ${
+                            next.title?.takeIf { it.isNotBlank() } ?: "Episode ${next.number}"
+                        }",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = zen.onAccent,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    episodeAirLabel(next)?.let { label ->
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = zen.onAccent.copy(alpha = 0.72f),
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Button(
+                        onClick = onMarkWatched,
+                        enabled = !isSaving,
+                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                            containerColor = colors.primary,
+                            contentColor = colors.onPrimary,
+                        ),
+                    ) {
+                        if (isSaving) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp,
+                                color = colors.onPrimary,
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Filled.PlayArrow,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                        Spacer(Modifier.width(6.dp))
+                        Text("Mark watched")
+                    }
                 }
+            }
+            if (expanded) {
+                EpisodeDescription(
+                    episode = next,
+                    color = zen.onAccent.copy(alpha = 0.85f),
+                    modifier = Modifier.padding(top = 12.dp),
+                )
             }
         }
     }
@@ -895,6 +913,9 @@ private fun EpisodeRow(
     val colors = MaterialTheme.colorScheme
     val item = episode.episode
     val aired = isAired(item.firstAired)
+    // Tapping the row reveals the episode's description; the checkbox alone
+    // marks it watched so a stray tap can't change history.
+    var expanded by rememberSaveable(item.ids.trakt) { mutableStateOf(false) }
 
     GlassSurface(
         modifier = Modifier
@@ -902,60 +923,99 @@ private fun EpisodeRow(
             .padding(horizontal = 16.dp, vertical = 4.dp),
         shape = MaterialTheme.shapes.large,
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .toggleable(
-                    value = episode.completed,
-                    enabled = enabled && aired,
-                    role = Role.Checkbox,
-                    onValueChange = { onToggle() },
-                )
+                .clickable(
+                    onClickLabel = if (expanded) "Hide description" else "Show description",
+                ) { expanded = !expanded }
+                .animateContentSize()
                 .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Checkbox(
-                checked = episode.completed,
-                onCheckedChange = null,
-                enabled = enabled && aired,
-                colors = CheckboxDefaults.colors(
-                    checkedColor = colors.primary,
-                    checkmarkColor = colors.onPrimary,
-                    uncheckedColor = colors.outline,
-                ),
-            )
-            Spacer(Modifier.width(6.dp))
-            EpisodeStill(
-                episode = item,
-                modifier = Modifier
-                    .width(96.dp)
-                    .aspectRatio(16f / 9f),
-                cornerRadius = 10.dp,
-            )
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = episodeCode(item.season, item.number),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (aired) colors.primary else colors.onSurfaceVariant,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(
+                    checked = episode.completed,
+                    onCheckedChange = { onToggle() },
+                    enabled = enabled && aired,
+                    colors = CheckboxDefaults.colors(
+                        checkedColor = colors.primary,
+                        checkmarkColor = colors.onPrimary,
+                        uncheckedColor = colors.outline,
+                    ),
                 )
-                Spacer(Modifier.height(1.dp))
-                Text(
-                    text = item.title?.takeIf { it.isNotBlank() } ?: "Episode ${item.number}",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = if (aired) colors.onSurface else colors.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                Spacer(Modifier.width(6.dp))
+                EpisodeStill(
+                    episode = item,
+                    modifier = Modifier
+                        .width(96.dp)
+                        .aspectRatio(16f / 9f),
+                    cornerRadius = 10.dp,
                 )
-                episodeAirLabel(item)?.let { label ->
-                    Spacer(Modifier.height(2.dp))
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
                     Text(
-                        text = label,
+                        text = episodeCode(item.season, item.number),
                         style = MaterialTheme.typography.labelSmall,
-                        color = colors.onSurfaceVariant,
+                        color = if (aired) colors.primary else colors.onSurfaceVariant,
                     )
+                    Spacer(Modifier.height(1.dp))
+                    Text(
+                        text = item.title?.takeIf { it.isNotBlank() } ?: "Episode ${item.number}",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = if (aired) colors.onSurface else colors.onSurfaceVariant,
+                        maxLines = if (expanded) Int.MAX_VALUE else 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    episodeAirLabel(item)?.let { label ->
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.onSurfaceVariant,
+                        )
+                    }
                 }
             }
+            if (expanded) {
+                EpisodeDescription(
+                    episode = item,
+                    modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 10.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EpisodeDescription(
+    episode: Episode,
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
+    val overview = episode.overview?.takeIf { it.isNotBlank() }
+    val meta = listOfNotNull(
+        episode.runtime?.takeIf { it > 0 }?.let { "$it min" },
+        episode.rating?.takeIf { it > 0 && (episode.votes ?: 0) > 0 }
+            ?.let { "★ ${"%.1f".format(it)}" },
+    ).joinToString(" · ")
+
+    Column(modifier) {
+        Text(
+            text = overview ?: "No description available.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = color,
+            fontStyle = if (overview == null) FontStyle.Italic else null,
+        )
+        if (meta.isNotEmpty()) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = meta,
+                style = MaterialTheme.typography.labelSmall,
+                color = color,
+            )
         }
     }
 }
