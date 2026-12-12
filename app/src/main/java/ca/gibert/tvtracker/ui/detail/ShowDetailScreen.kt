@@ -214,6 +214,13 @@ private fun DetailContent(
     onOpenInPlex: (() -> Unit)?,
 ) {
     val season = detail.seasons.firstOrNull { it.number == selectedSeason }
+    // Only one episode description is open at a time: expanding one collapses
+    // the others. The next-up card and the season list are keyed separately so
+    // the same episode doesn't open in both places.
+    var expandedKey by rememberSaveable { mutableStateOf<String?>(null) }
+    fun toggleExpanded(key: String) {
+        expandedKey = if (expandedKey == key) null else key
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -270,6 +277,8 @@ private fun DetailContent(
                 NextEpisodeCard(
                     next = next,
                     isSaving = next.ids.trakt in mutatingEpisodeIds,
+                    expanded = expandedKey == "next:${next.ids.trakt}",
+                    onToggleExpanded = { toggleExpanded("next:${next.ids.trakt}") },
                     onMarkWatched = {
                         val target = detail.seasons
                             .asSequence()
@@ -336,6 +345,8 @@ private fun DetailContent(
                 EpisodeRow(
                     episode = episode,
                     enabled = episode.episode.ids.trakt !in mutatingEpisodeIds,
+                    expanded = expandedKey == "episode:${episode.episode.ids.trakt}",
+                    onToggleExpanded = { toggleExpanded("episode:${episode.episode.ids.trakt}") },
                     onToggle = { onToggleEpisode(episode) },
                 )
             }
@@ -782,12 +793,13 @@ private fun ChannelDialog(
 private fun NextEpisodeCard(
     next: Episode,
     isSaving: Boolean,
+    expanded: Boolean,
+    onToggleExpanded: () -> Unit,
     onMarkWatched: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     val zen = LocalZenColors.current
-    var expanded by rememberSaveable(next.ids.trakt) { mutableStateOf(false) }
 
     GlassSurface(
         modifier = modifier.fillMaxWidth(),
@@ -800,7 +812,8 @@ private fun NextEpisodeCard(
                 .fillMaxWidth()
                 .clickable(
                     onClickLabel = if (expanded) "Hide description" else "Show description",
-                ) { expanded = !expanded }
+                    onClick = onToggleExpanded,
+                )
                 .animateContentSize()
                 .padding(14.dp),
         ) {
@@ -908,6 +921,8 @@ private fun SeasonSummary(season: DetailSeason) {
 private fun EpisodeRow(
     episode: DetailEpisode,
     enabled: Boolean,
+    expanded: Boolean,
+    onToggleExpanded: () -> Unit,
     onToggle: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -915,7 +930,6 @@ private fun EpisodeRow(
     val aired = isAired(item.firstAired)
     // Tapping the row reveals the episode's description; the checkbox alone
     // marks it watched so a stray tap can't change history.
-    var expanded by rememberSaveable(item.ids.trakt) { mutableStateOf(false) }
 
     GlassSurface(
         modifier = Modifier
@@ -928,7 +942,8 @@ private fun EpisodeRow(
                 .fillMaxWidth()
                 .clickable(
                     onClickLabel = if (expanded) "Hide description" else "Show description",
-                ) { expanded = !expanded }
+                    onClick = onToggleExpanded,
+                )
                 .animateContentSize()
                 .padding(horizontal = 12.dp, vertical = 10.dp),
         ) {
