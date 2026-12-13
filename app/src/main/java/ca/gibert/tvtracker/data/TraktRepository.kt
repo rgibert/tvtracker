@@ -74,13 +74,20 @@ class TraktRepository(
     suspend fun cachedSuggestions(): CachedSuggestions? = cache.readSuggestions()
 
     /**
-     * Suggestions come from the watchlist; the ranking and runtime filter are
-     * applied on the device, so changing the filter never hits the API.
+     * Suggestions come from the watchlist, minus shows with nothing aired left
+     * to watch; the ranking and runtime filter are applied on the device, so
+     * changing the filter never hits the API.
      */
     suspend fun refreshSuggestions(): CachedSuggestions {
-        val shows = watchlistShows(
+        val watchlist = watchlistShows(
             api.watchlistShows(extended = EXTENDED, limit = PAGE_LIMIT),
         )
+        val completedByShow = watchedCompletedCounts(
+            requiredShowIds = watchlist.mapTo(HashSet()) { it.ids.trakt },
+        )
+        val shows = watchlist.filter { show ->
+            hasEpisodesToWatch(show, completedByShow[show.ids.trakt])
+        }
         val snapshot = CachedSuggestions(
             shows = shows,
             fetchedAt = System.currentTimeMillis(),
@@ -221,9 +228,9 @@ class TraktRepository(
     /**
      * Fetches watched episode totals in bulk. Trakt caps `extended=progress`
      * at 100 shows per page and reports the page count in a header, so stop
-     * as soon as every up-next show has a total (or the history runs out).
+     * as soon as every requested show has a total (or the history runs out).
      * Returns an empty/partial map when the request fails; missing shows fall
-     * back to the up-next aggregate.
+     * back to the caller's own fallback.
      */
     private suspend fun watchedCompletedCounts(requiredShowIds: Set<Int>): Map<Int, Int> {
         if (requiredShowIds.isEmpty()) return emptyMap()

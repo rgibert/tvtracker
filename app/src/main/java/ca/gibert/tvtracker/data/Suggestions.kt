@@ -53,6 +53,17 @@ fun rankSuggestions(
         .toList()
 }
 
+/**
+ * Whether [show] has an aired episode left to watch, given how many regular
+ * episodes the user has [completed] (null when unknown). Shows with nothing
+ * aired yet, and shows watched up to the latest aired episode, have nothing
+ * to suggest. An unknown aired count keeps the show rather than hiding it.
+ */
+fun hasEpisodesToWatch(show: Show, completed: Int?): Boolean {
+    val aired = show.airedEpisodes ?: return true
+    return aired > (completed ?: 0)
+}
+
 /** Shows from a watchlist response, without missing entries. */
 fun watchlistShows(items: List<WatchlistItem>): List<Show> = items.mapNotNull { it.show }
 
