@@ -14,12 +14,14 @@ class SuggestionsTest {
         votes: Int? = null,
         runtime: Int? = null,
         title: String = "Show $id",
+        aired: Int? = null,
     ) = Show(
         title = title,
         ids = TraktIds(trakt = id),
         rating = rating,
         votes = votes,
         runtime = runtime,
+        airedEpisodes = aired,
     )
 
     @Test
@@ -96,5 +98,18 @@ class SuggestionsTest {
         )
 
         assertEquals(listOf(7), watchlistShows(items).map { it.ids.trakt })
+    }
+
+    @Test
+    fun `only shows with unwatched aired episodes are worth suggesting`() {
+        assertTrue(hasEpisodesToWatch(show(1, aired = 10), completed = null))
+        assertTrue(hasEpisodesToWatch(show(2, aired = 10), completed = 9))
+        assertFalse(hasEpisodesToWatch(show(3, aired = 10), completed = 10))
+        // Watched episodes Trakt no longer counts as aired.
+        assertFalse(hasEpisodesToWatch(show(4, aired = 10), completed = 12))
+        // Nothing has aired yet.
+        assertFalse(hasEpisodesToWatch(show(5, aired = 0), completed = null))
+        // Unknown aired count: keep it rather than hide it.
+        assertTrue(hasEpisodesToWatch(show(6, aired = null), completed = 3))
     }
 }

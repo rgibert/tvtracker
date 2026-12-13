@@ -11,8 +11,9 @@ It is meant to be a lighter alternative to bigger all-in-one Trakt apps.
   shows on your watchlist, grouped by local day. Switch to a month calendar
   that marks airing days, scroll to the next month to load its episodes, and
   tap a day to see what airs then.
-- **Suggested** – shows on your Trakt watchlist ranked by their Trakt rating,
-  weighted by vote count so a handful of perfect scores can't outrank a show
+- **Suggested** – shows on your Trakt watchlist that have aired episodes you
+  haven't watched yet (shows that haven't premiered, or that you're caught up
+  on, are left out), ranked by their Trakt rating, weighted by vote count so a handful of perfect scores can't outrank a show
   thousands of people love. Filter by episode length: **All**, **Under 30m** or
   **Under 60m** (inclusive; shows with no runtime on Trakt only appear under
   All). Filtering happens on the device, so it never costs an API request.
