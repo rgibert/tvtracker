@@ -71,6 +71,24 @@ class TraktRepository(
         snapshot
     }
 
+    suspend fun cachedSuggestions(): CachedSuggestions? = cache.readSuggestions()
+
+    /**
+     * Suggestions come from the watchlist; the ranking and runtime filter are
+     * applied on the device, so changing the filter never hits the API.
+     */
+    suspend fun refreshSuggestions(): CachedSuggestions {
+        val shows = watchlistShows(
+            api.watchlistShows(extended = EXTENDED, limit = PAGE_LIMIT),
+        )
+        val snapshot = CachedSuggestions(
+            shows = shows,
+            fetchedAt = System.currentTimeMillis(),
+        )
+        cache.writeSuggestions(snapshot)
+        return snapshot
+    }
+
     suspend fun cachedUpcoming(): CachedUpcoming? = cache.readUpcoming()
 
     suspend fun cachedUpcomingMonth(month: YearMonth): CachedUpcoming? =

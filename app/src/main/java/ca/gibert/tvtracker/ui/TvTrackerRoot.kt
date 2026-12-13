@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.LiveTv
@@ -58,6 +59,7 @@ import ca.gibert.tvtracker.ui.add.AddShowScreen
 import ca.gibert.tvtracker.ui.auth.AuthScreen
 import ca.gibert.tvtracker.ui.detail.ShowDetailScreen
 import ca.gibert.tvtracker.ui.settings.SettingsScreen
+import ca.gibert.tvtracker.ui.suggest.SuggestScreen
 import ca.gibert.tvtracker.ui.theme.GlassSurface
 import ca.gibert.tvtracker.ui.theme.LocalZenColors
 import ca.gibert.tvtracker.ui.theme.ZenBackground
@@ -68,6 +70,7 @@ import ca.gibert.tvtracker.ui.watch.WatchScreen
 private object Routes {
     const val WATCH = "watch"
     const val UPCOMING = "upcoming"
+    const val SUGGEST = "suggest"
     const val SETTINGS = "settings"
     const val ADD_SHOW = "add-show"
     const val SHOW = "show/{showId}"
@@ -85,6 +88,7 @@ private data class TabDestination(
 private val tabs = listOf(
     TabDestination(Routes.WATCH, "To Watch", Icons.Outlined.CheckCircle),
     TabDestination(Routes.UPCOMING, "Coming Up", Icons.Outlined.CalendarMonth),
+    TabDestination(Routes.SUGGEST, "Suggested", Icons.Outlined.AutoAwesome),
 )
 
 @Composable
@@ -172,6 +176,16 @@ private fun MainScaffold(container: AppContainer) {
                 )
             }
 
+            composable(Routes.SUGGEST) {
+                SuggestScreen(
+                    container = container,
+                    onOpenShow = { showId ->
+                        navController.navigate(Routes.show(showId))
+                    },
+                    onAddShow = { navController.navigate(Routes.ADD_SHOW) },
+                )
+            }
+
             composable(Routes.SETTINGS) {
                 SettingsScreen(container = container)
             }
@@ -250,7 +264,7 @@ private fun ZenTopBar(
                 color = colors.onSurface,
                 maxLines = 1,
             )
-            if (!(isTab && currentRoute == Routes.UPCOMING)) {
+            if (!(isTab && currentRoute != Routes.WATCH)) {
                 Text(
                     text = if (isTab) {
                         "Your queue"
@@ -379,20 +393,25 @@ private fun RowScope.ZenNavItem(
             .selectable(selected = selected, role = Role.Tab, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
+        // Three icon-and-label tabs don't fit on narrow phones, so only the
+        // selected tab spells out its name; the others are described for
+        // screen readers.
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 imageVector = tab.icon,
-                contentDescription = null,
+                contentDescription = if (selected) null else tab.label,
                 tint = contentColor,
                 modifier = Modifier.size(19.dp),
             )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = tab.label,
-                style = MaterialTheme.typography.labelLarge,
-                color = contentColor,
-                maxLines = 1,
-            )
+            if (selected) {
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = tab.label,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = contentColor,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }

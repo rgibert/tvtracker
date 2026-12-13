@@ -28,6 +28,12 @@ class CacheStore(
     suspend fun writeToWatch(value: CachedToWatch) =
         write(TO_WATCH_FILE, CachedToWatch.serializer(), value)
 
+    suspend fun readSuggestions(): CachedSuggestions? =
+        read(SUGGESTIONS_FILE, CachedSuggestions.serializer())
+
+    suspend fun writeSuggestions(value: CachedSuggestions) =
+        write(SUGGESTIONS_FILE, CachedSuggestions.serializer(), value)
+
     suspend fun readUpcoming(): CachedUpcoming? =
         read(UPCOMING_FILE, CachedUpcoming.serializer())
 
@@ -85,5 +91,6 @@ class CacheStore(
     private companion object {
         const val TO_WATCH_FILE = "to_watch.json"
         const val UPCOMING_FILE = "upcoming.json"
+        const val SUGGESTIONS_FILE = "suggestions.json"
     }
 }
