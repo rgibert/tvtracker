@@ -196,6 +196,12 @@ data class CachedToWatch(
 )
 
 @Serializable
+data class CachedSuggestions(
+    val shows: List<Show> = emptyList(),
+    @SerialName("fetched_at") val fetchedAt: Long = 0,
+)
+
+@Serializable
 data class CachedUpcoming(
     val items: List<CalendarItem> = emptyList(),
     @SerialName("fetched_at") val fetchedAt: Long = 0,
