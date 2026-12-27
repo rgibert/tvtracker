@@ -75,6 +75,18 @@ interface TraktApi {
         @Query("extended") extended: String,
     ): List<Season>
 
+    // Guest stars are left out unless extended asks for them.
+    @GET("shows/{id}/seasons/{season}/episodes/{episode}/people")
+    suspend fun episodePeople(
+        @Path("id") showId: Int,
+        @Path("season") season: Int,
+        @Path("episode") episode: Int,
+        @Query("extended") extended: String,
+    ): EpisodePeople
+
+    @GET("people/{id}/shows")
+    suspend fun personShows(@Path("id") personId: Int): PersonShows
+
     // Text search over shows only; extended adds the poster, network and
     // overview the results list shows.
     @GET("search/show")

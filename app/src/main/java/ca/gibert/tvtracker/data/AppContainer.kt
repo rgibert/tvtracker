@@ -59,7 +59,7 @@ class AppContainer(context: Context) {
         .build()
         .create(TraktApi::class.java)
 
-    val cacheStore = CacheStore(context, json)
+    val cacheStore = CacheStore(context.filesDir, json)
 
     val hiddenShowStore = HiddenShowStore(context = context, json = json)
 
@@ -68,6 +68,11 @@ class AppContainer(context: Context) {
     val plexSettingsStore = PlexSettingsStore(context)
 
     val traktRepository = TraktRepository(
+        api = traktApi,
+        cache = cacheStore,
+    )
+
+    val castRepository = CastRepository(
         api = traktApi,
         cache = cacheStore,
     )

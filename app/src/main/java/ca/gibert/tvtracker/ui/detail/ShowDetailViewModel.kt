@@ -6,7 +6,10 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import ca.gibert.tvtracker.data.AppContainer
+import ca.gibert.tvtracker.data.CastRepository
 import ca.gibert.tvtracker.data.DetailEpisode
+import ca.gibert.tvtracker.data.Episode
+import ca.gibert.tvtracker.data.EpisodeCast
 import ca.gibert.tvtracker.data.HiddenShowStore
 import ca.gibert.tvtracker.data.NetworkOverrideStore
 import ca.gibert.tvtracker.data.PlexSettingsStore
@@ -24,6 +27,13 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** Cast of one expanded episode; [cast] fills in before the highlights do. */
+data class EpisodeCastUiState(
+    val cast: EpisodeCast? = null,
+    val isLoading: Boolean = false,
+    val errorMessage: String? = null,
+)
+
 data class ShowDetailUiState(
     val detail: ShowDetail? = null,
     val selectedSeason: Int? = null,
@@ -37,6 +47,8 @@ data class ShowDetailUiState(
     val networkOverride: String? = null,
     /** Saved Plex address for "Open in Plex"; null means Plex's hosted app. */
     val plexAddress: String? = null,
+    /** Cast by Trakt episode ID, for episodes that have been expanded. */
+    val casts: Map<Int, EpisodeCastUiState> = emptyMap(),
 ) {
     /** [detail] as displayed: Trakt's data with the pinned channel applied. */
     val displayDetail: ShowDetail?
@@ -53,6 +65,7 @@ class ShowDetailViewModel(
     private val hiddenShows: HiddenShowStore,
     private val networkOverrides: NetworkOverrideStore,
     private val plexSettings: PlexSettingsStore,
+    private val castRepository: CastRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ShowDetailUiState())
@@ -73,6 +86,41 @@ class ShowDetailViewModel(
     fun selectSeason(number: Int) {
         userSelectedSeason = true
         _state.update { it.copy(selectedSeason = number) }
+    }
+
+    /**
+     * Loads the cast when an episode is expanded, so episodes nobody opens
+     * cost no API requests. Safe to call again: it only retries failures.
+     */
+    fun loadCast(episode: Episode) {
+        val episodeId = episode.ids.trakt
+        val current = _state.value.casts[episodeId]
+        if (current != null &&
+            (current.isLoading || (current.errorMessage == null && current.cast?.incomplete == false))
+        ) {
+            return
+        }
+
+        fun update(transform: (EpisodeCastUiState) -> EpisodeCastUiState) {
+            _state.update {
+                val previous = it.casts[episodeId] ?: EpisodeCastUiState()
+                it.copy(casts = it.casts + (episodeId to transform(previous)))
+            }
+        }
+
+        update { it.copy(isLoading = true, errorMessage = null) }
+        viewModelScope.launch {
+            try {
+                val cast = castRepository.episodeCast(showId, episode)
+                update { it.copy(cast = cast) }
+                val highlighted = castRepository.withFamiliarShows(showId, cast)
+                update { it.copy(cast = highlighted, isLoading = false) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                update { it.copy(isLoading = false, errorMessage = friendlyError(error)) }
+            }
+        }
     }
 
     fun toggleEpisode(episode: DetailEpisode) {
@@ -323,6 +371,7 @@ class ShowDetailViewModel(
                         hiddenShows = container.hiddenShowStore,
                         networkOverrides = container.networkOverrideStore,
                         plexSettings = container.plexSettingsStore,
+                        castRepository = container.castRepository,
                     )
                 }
             }

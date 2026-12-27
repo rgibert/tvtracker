@@ -22,6 +22,10 @@ It is meant to be a lighter alternative to bigger all-in-one Trakt apps.
   already in your queue are marked, and tapping a result opens its details.
 - **Show details** – full season and episode list with watched checkboxes, a
   "mark watched" shortcut for the next episode, and per-show progress.
+- **Cast you might recognise** – tap an episode to see its cast and guest stars
+  under the description. Actors who were in other shows you've watched, or have
+  on your watchlist, are listed first with the shows (and roles) you might know
+  them from. Cast is only fetched for episodes you open, and is cached.
 - **Pinned channels** – Trakt lists a show's original network (BBC, say), which
   isn't always where it airs for you (HBO in North America). Tap the channel on
   a show's page to pin your own; it replaces Trakt's everywhere in the app and
