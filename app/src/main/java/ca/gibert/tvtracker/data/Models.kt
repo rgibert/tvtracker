@@ -142,6 +142,36 @@ data class SearchResult(
 )
 
 @Serializable
+data class Person(
+    val name: String,
+    val ids: TraktIds,
+)
+
+@Serializable
+data class CastMember(
+    val characters: List<String> = emptyList(),
+    val person: Person,
+)
+
+@Serializable
+data class EpisodePeople(
+    val cast: List<CastMember> = emptyList(),
+    @SerialName("guest_stars") val guestStars: List<CastMember> = emptyList(),
+)
+
+@Serializable
+data class PersonShowCredit(
+    val characters: List<String> = emptyList(),
+    @SerialName("episode_count") val episodeCount: Int = 0,
+    val show: Show? = null,
+)
+
+@Serializable
+data class PersonShows(
+    val cast: List<PersonShowCredit> = emptyList(),
+)
+
+@Serializable
 data class CalendarItem(
     @SerialName("first_aired") val firstAired: String,
     val episode: Episode,
@@ -204,6 +234,40 @@ data class CachedSuggestions(
 @Serializable
 data class CachedUpcoming(
     val items: List<CalendarItem> = emptyList(),
+    @SerialName("fetched_at") val fetchedAt: Long = 0,
+)
+
+@Serializable
+data class CachedEpisodePeople(
+    val people: EpisodePeople = EpisodePeople(),
+    @SerialName("fetched_at") val fetchedAt: Long = 0,
+)
+
+/** The part of a [PersonShowCredit] worth keeping on disk. */
+@Serializable
+data class ShowCredit(
+    @SerialName("show_id") val showId: Int,
+    val characters: List<String> = emptyList(),
+    @SerialName("episode_count") val episodeCount: Int = 0,
+)
+
+@Serializable
+data class CachedPersonCredits(
+    val credits: List<ShowCredit> = emptyList(),
+    @SerialName("fetched_at") val fetchedAt: Long = 0,
+)
+
+/** A show in the user's Trakt history, or only on their watchlist. */
+@Serializable
+data class TrackedShow(
+    val id: Int,
+    val title: String,
+    val watched: Boolean,
+)
+
+@Serializable
+data class CachedTrackedShows(
+    val shows: List<TrackedShow> = emptyList(),
     @SerialName("fetched_at") val fetchedAt: Long = 0,
 )
 

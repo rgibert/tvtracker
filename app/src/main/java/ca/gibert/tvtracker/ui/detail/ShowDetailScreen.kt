@@ -159,6 +159,8 @@ fun ShowDetailScreen(
                         networkOverride = state.networkOverride,
                         onSelectSeason = viewModel::selectSeason,
                         onToggleEpisode = viewModel::toggleEpisode,
+                        casts = state.casts,
+                        onLoadCast = viewModel::loadCast,
                         onToggleHidden = viewModel::toggleHidden,
                         onEditChannel = { editingChannel = true },
                         plexAddress = state.plexAddress,
@@ -208,6 +210,8 @@ private fun DetailContent(
     networkOverride: String?,
     onSelectSeason: (Int) -> Unit,
     onToggleEpisode: (DetailEpisode) -> Unit,
+    casts: Map<Int, EpisodeCastUiState>,
+    onLoadCast: (Episode) -> Unit,
     onToggleHidden: () -> Unit,
     onEditChannel: () -> Unit,
     plexAddress: String?,
@@ -279,6 +283,8 @@ private fun DetailContent(
                     isSaving = next.ids.trakt in mutatingEpisodeIds,
                     expanded = expandedKey == "next:${next.ids.trakt}",
                     onToggleExpanded = { toggleExpanded("next:${next.ids.trakt}") },
+                    cast = casts[next.ids.trakt],
+                    onLoadCast = { onLoadCast(next) },
                     onMarkWatched = {
                         val target = detail.seasons
                             .asSequence()
@@ -347,6 +353,8 @@ private fun DetailContent(
                     enabled = episode.episode.ids.trakt !in mutatingEpisodeIds,
                     expanded = expandedKey == "episode:${episode.episode.ids.trakt}",
                     onToggleExpanded = { toggleExpanded("episode:${episode.episode.ids.trakt}") },
+                    cast = casts[episode.episode.ids.trakt],
+                    onLoadCast = { onLoadCast(episode.episode) },
                     onToggle = { onToggleEpisode(episode) },
                 )
             }
@@ -795,6 +803,8 @@ private fun NextEpisodeCard(
     isSaving: Boolean,
     expanded: Boolean,
     onToggleExpanded: () -> Unit,
+    cast: EpisodeCastUiState?,
+    onLoadCast: () -> Unit,
     onMarkWatched: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -811,7 +821,7 @@ private fun NextEpisodeCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(
-                    onClickLabel = if (expanded) "Hide description" else "Show description",
+                    onClickLabel = if (expanded) "Hide details" else "Show details",
                     onClick = onToggleExpanded,
                 )
                 .animateContentSize()
@@ -895,6 +905,13 @@ private fun NextEpisodeCard(
                     color = zen.onAccent.copy(alpha = 0.85f),
                     modifier = Modifier.padding(top = 12.dp),
                 )
+                EpisodeCastSection(
+                    state = cast,
+                    onLoad = onLoadCast,
+                    color = zen.onAccent.copy(alpha = 0.85f),
+                    highlightColor = zen.onAccent,
+                    modifier = Modifier.padding(top = 14.dp),
+                )
             }
         }
     }
@@ -923,12 +940,14 @@ private fun EpisodeRow(
     enabled: Boolean,
     expanded: Boolean,
     onToggleExpanded: () -> Unit,
+    cast: EpisodeCastUiState?,
+    onLoadCast: () -> Unit,
     onToggle: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val item = episode.episode
     val aired = isAired(item.firstAired)
-    // Tapping the row reveals the episode's description; the checkbox alone
+    // Tapping the row reveals the episode's description and cast; the checkbox alone
     // marks it watched so a stray tap can't change history.
 
     GlassSurface(
@@ -941,7 +960,7 @@ private fun EpisodeRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(
-                    onClickLabel = if (expanded) "Hide description" else "Show description",
+                    onClickLabel = if (expanded) "Hide details" else "Show details",
                     onClick = onToggleExpanded,
                 )
                 .animateContentSize()
@@ -998,6 +1017,11 @@ private fun EpisodeRow(
                 EpisodeDescription(
                     episode = item,
                     modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 10.dp),
+                )
+                EpisodeCastSection(
+                    state = cast,
+                    onLoad = onLoadCast,
+                    modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 14.dp),
                 )
             }
         }

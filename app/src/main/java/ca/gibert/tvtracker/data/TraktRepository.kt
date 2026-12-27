@@ -201,6 +201,8 @@ class TraktRepository(
         if (!response.notFound?.shows.isNullOrEmpty()) {
             error("Trakt didn't recognise that show.")
         }
+        // Cast highlights should know about the new show straight away.
+        cache.clearTrackedShows()
         mutationCounter.incrementAndGet()
     }
 
